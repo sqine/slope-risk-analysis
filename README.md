@@ -39,6 +39,13 @@
 | Stack | Streamlit single page, pydeck maps, Altair charts, pulp (CBC) MILP, sparse-matrix edge-current computation |
 
 - The methodology and contributions are explained in the slides; the app is used to walk through the data and results.
+
+### Key contributions
+
+1. **Building alley slope data from scratch**: pedestrian risk depends on slope, yet no public road-slope data exists, so slopes were derived from elevation sources. The first version used 1:5,000 spot heights (76,580 points, about 89 m apart); checking the steepest candidates on street view showed many were actually gentle (6 of the top 10 candidates were recomputed from 11–18% to 0–2.6%). We then requested and assembled NGII 1:1,000 digital topographic map sheets for all of Seoul (2,489 sheets after cleaning duplicates and empty files out of 6,199 received) and recomputed slopes for 180,460 road links from contours and spot heights. Slope coverage gaps fell to 3.2%, and the error against a surveyed HD map is MAE 3.09 pp.
+2. **Recovering heating locations**: 993 heating records published only as "start ~ end" address strings were geocoded and matched by shortest path to 2,294 road links (116.8 km).
+3. **Defining and quantifying downstream risk transfer**: refreezing below heated segments is defined through boundary pairs. We tally that 62.9% of Seoul's heating leaves its downstream unheated, and that those downstream alleys are 1.80× steeper and 1.54× more slippery than ordinary alleys ([2.3](#23-downstream-risk-transfer--risk-and-management-gap)).
+4. **A placement model that accounts for downstream risk**: an MILP that maximizes expected pedestrian slips prevented and penalizes downstream boundary pairs, combined with pedestrian flow (current-flow) and icing avoidance (MSA). For the same budget, the benefit reaches 12.7 times the current level and downstream boundaries shrink from 17 to 13.
 - The earlier analysis screens (visualization, optimization, explanation pages) are kept on the `analysis-mode` branch.
 
 ## 2. Background and Problem
@@ -63,16 +70,48 @@
 | Spatial unit | Individual segments | Segments plus interaction between adjacent segments (downstream risk transfer) |
 
 - Prior icing-risk studies choose vulnerable segments from weather variables (temperature, snowfall, sunshine hours) and measure exposure by traffic volume. The Seoul Institute (2022-TR-07) selected 35 snow-removal-vulnerable administrative dongs, but at the dong level rather than road segments, and using resident population density rather than traffic.
-- Designated icing-vulnerable sections are skewed about 4× toward arterial roads: arterials are 7% of Seoul's roads but 28.2% of designations.
-- Refreezing countermeasures appear only in design guides (ASHRAE Handbook Ch.52) and construction standards (PPI technical notes); downstream and adjacent segments are not considered when choosing where to install (e.g., a reply at the Eunpyeong-gu council).
 
-### 2.3 Downstream risk transfer
+### 2.3 Downstream risk transfer — risk and management gap
 
-- Snowmelt from a heated segment flows downhill and refreezes on the unheated segment below. We call this **downstream risk transfer**.
-- A **boundary pair** is a pair of adjacent alley segments where only the upstream segment is heated (both segments are alleys, midpoint elevation difference ≥ 2 m).
-- Across Seoul there are 55,620 adjacent alley pairs with a drop of ≥ 2 m. Of the 2,079 pairs with heating upstream, 1,308 (62.9%) leave the downstream segment unheated.
-- Citywide, downstream boundary alleys (1,194) are 1.80× steeper (7.18% vs 3.99%) and have a 1.54× higher mean slip probability (0.428 vs 0.278) than ordinary alleys (129,938).
-- In the study area there are 70 heated/unheated boundaries; 51 have an elevation difference ≥ 2 m, and 17 of those are "heated above, unheated below" boundary pairs.
+Snow melted by heating does not disappear: it flows downhill and refreezes where the heating ends, forming ice. We call this **downstream risk transfer**, and define a **boundary pair** as adjacent segments where only the upstream one is heated (both alleys, midpoint elevation difference ≥ 2 m).
+
+**Mechanism**
+
+1. **Melting**: heated segments keep the surface above freezing and turn snow and ice into water.
+2. **Runoff**: unless it drains away, the meltwater flows downhill along the surface.
+3. **Refreezing**: below the heated segment the surface is below zero, so the meltwater refreezes as a thin, transparent film (black ice).
+
+**Risk — downstream is steeper and more slippery**
+
+| Indicator (Seoul) | Downstream boundary alleys (1,194) | Ordinary alleys (129,938) | Ratio |
+|---|---:|---:|---:|
+| Mean slope | 7.18% | 3.99% | 1.80× |
+| Mean slip probability | 0.428 | 0.278 | 1.54× |
+
+- Meltwater collects exactly where the downstream slope is steep. On an icy 5.56% slope, 41.4% of pedestrians slip.
+- Pedestrians enter the downstream segment right after crossing safe heated pavement, so they do not expect ice. Experiment participants knew they were on ice, so we judge the real risk to be higher.
+- In the study area (four dongs in Seongbuk-gu), downstream boundary alleys are likewise 1.75× steeper with a 1.47× higher slip probability.
+
+**Current state — 62.9% of heating leaves its downstream unheated**
+
+| Item | Seoul | Four dongs, Seongbuk-gu |
+|---|---:|---:|
+| Adjacent alley pairs with a drop ≥ 2 m | 55,620 | — |
+| Pairs heated upstream | 2,079 | — |
+| Unheated-downstream boundary pairs | 1,308 | 17 |
+| Share left unheated downstream | 62.9% | 51.5% |
+
+**Management gap — no stage considers the downstream**
+
+| Stage | Current practice |
+|---|---|
+| Site selection | Sites are chosen by vehicle traffic, complaints and slope; downstream and adjacent segments are not reviewed (e.g., a reply at the Eunpyeong-gu council) |
+| Standards | Meltwater drainage and edge-refreezing measures exist only in design and construction standards (ASHRAE Handbook Ch.52, PPI technical notes), not in siting criteria |
+| Icing management | Icing-vulnerable sections are designated by vehicle crashes: arterials are 7% of Seoul's roads but 28.2% of designations (about 4× skew) |
+| Data | Heating locations are published only as address strings and no slope data exists, so no agency tallies boundary pairs |
+| Follow-up | No statistics record downstream refreezing, so neither its effects nor its harm are verified |
+
+- Downstream refreezing is a hazard created by heating installed for safety, yet no stage — siting, standards, management or data — addresses it. This is why the study puts downstream boundary pairs directly into the optimization model.
 
 ### 2.4 Study area selection
 
@@ -303,7 +342,8 @@ WinterLab MAA, 58 sessions → empirical distribution P(MAA < θ)
 
 ### 6.2 Slope — digital topographic map
 
-- **Map sheets**: each 1:1,000 sheet is a tile of about 440 m × 500–555 m; Seoul is covered by 2,489 sheets (zip files containing ESRI Shapefiles, EPSG:5186).
+- **Why 1:1,000**: slopes first computed from 1:5,000 spot heights (76,580 points, about 89 m apart) proved wrong on street-view checks, with many steep candidates actually gentle. After switching to 1:1,000, 6 of the top 10 candidates were recomputed from 11–18% to 0–2.6%, and links without a slope in the study area fell from 659 to 28 of 1,190.
+- **Map sheets**: each 1:1,000 sheet is a tile of about 440 m × 500–555 m; Seoul is covered by 2,489 sheets (zip files containing ESRI Shapefiles, EPSG:5186). From 6,199 files received, 980 duplicates and 75 empty files were cleaned out to secure every sheet for Seoul without gaps.
 - **Layers used**: contours (`N1L_F0010000`, attribute "contour value") and spot heights (`N1P_F0020000`, attribute "value") only. Both layers are 2D geometries with elevation recorded as an attribute value.
 - **Point cloud**: spot heights are used as is; each contour vertex is tagged with its contour value and converted to a (lon, lat, elevation) point, and all 2,489 sheets are merged.
 - **Interpolation**: grid-indexed adaptive IDW (inverse distance squared, 40 m radius) estimates elevations at both ends of each link; slope = |Δelevation| ÷ horizontal distance.
@@ -317,6 +357,7 @@ WinterLab MAA, 58 sessions → empirical distribution P(MAA < θ)
 | vs. surveyed HD map | MAE 3.09 pp · RMSE 4.55 pp | 732 links, TIN-interpolated version |
 | Solution retention after correction | 78.6% | Risk boundaries 13 → 10 |
 
+- The switch to 1:1,000 improved horizontal precision (contour vertices about 1.84 m apart); vertical resolution remains tied to the 5 m contour interval. Slopes are therefore valid per link (about 46 m on average), while 10 m sub-link profiles are unreliable.
 - Individual link slopes carry large errors, so conclusions are drawn at the aggregate level and as comparisons between strategies.
 
 ### 6.3 Road type — OpenStreetMap
