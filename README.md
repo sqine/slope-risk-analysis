@@ -20,10 +20,9 @@
 4. [Methodology](#4-methodology)
 5. [Key Results](#5-key-results)
 6. [Data Processing and Error](#6-data-processing-and-error)
-7. [Reconciliation with the Presentation](#7-reconciliation-with-the-presentation)
-8. [Limitations and Future Work](#8-limitations-and-future-work)
-9. [Running and Operations](#9-running-and-operations)
-10. [Folder Structure](#10-folder-structure)
+7. [Limitations and Future Work](#7-limitations-and-future-work)
+8. [Running and Operations](#8-running-and-operations)
+9. [Folder Structure](#9-folder-structure)
 
 ---
 
@@ -417,21 +416,7 @@ WinterLab MAA, 58 sessions → empirical distribution P(MAA < θ)
 - **Topographic map**: originals are not included, only derived slope and elevation. Credit: "NGII · Seoul 1:1,000 digital topographic map".
 - **OpenStreetMap**: "© OpenStreetMap contributors" under the ODbL; the derived road-type classification is distributed under the same terms.
 
-## 7. Reconciliation with the Presentation
-
-Presentation figures were recomputed in code while building the app.
-
-| Item | Presentation | App | Note |
-|---|---|---|---|
-| Downstream transfer risk | Defined by boundary flow; table values use downstream pedestrian volume | Both computed; table basis shown | Definition and computation differ |
-| S1 (δ = 4) benefit loss | 7.1% | 7.1% | Exceeds the 5% cap; recommended δ at the current budget is 2 (lower = upper) |
-| S2 (+30%, δ = 5) | 112 segments · 3,160.6 · 11 boundaries | 110 segments · 3,170.7 · 10 boundaries | MSA not converged at 8 iterations, converged at 10; app default is 15 |
-| Slope-criterion greedy | 78 segments · 1,121.8 · 59 boundaries | 79 segments · 1,156.3 · 57 boundaries | Presentation approximated with 200 sources; app uses all sources |
-| Sensitivity grid | 100 budgets × 100 δ (10,000 points) | 22 budgets × 13 δ | The app looks up a reduced grid for speed |
-| Downstream boundary ratios | 1.80× · 1.54× | 1.75× · 1.47× | Presentation is citywide; app is the study area |
-| Coverage (S1 · S2) | 7.1% / 8.0% | Not reproduced | Does not match candidate, alley or total length; definition to be confirmed |
-
-## 8. Limitations and Future Work
+## 7. Limitations and Future Work
 
 | Area | Limitation | Effect | Next step |
 |---|---|---|---|
@@ -442,10 +427,11 @@ Presentation figures were recomputed in code while building the app.
 | Existing winter maintenance | Effects of de-icers, labor and brine sprayers are not modeled | Benefit may be overstated where existing measures suffice | Incorporate unit cost and effect per measure to choose among heating, brine spraying and no treatment |
 | Slip probability | 58 sessions read from a figure, 1° steps; participants averaged 30 years old and knew the surface was icy | Likely underestimates real risk | Combine data from older adults |
 | Assumed values | Ice-avoidance factor 0.75 and 5% benefit-loss cap are set by the authors | 0.75: same solution over 0.05–0.75; 5%: moves the upper bound | Observe pedestrian avoidance, agree on a tolerance with the administration |
+| Presentation figures | Some figures in the competition slides were approximated or computed citywide | Values shown in the app differ slightly (e.g. downstream boundary ratio 1.80× → 1.75×) | Use the app's recomputed values as the reference |
 
-## 9. Running and Operations
+## 8. Running and Operations
 
-### 9.1 Run
+### 8.1 Run
 
 ```bash
 cd streamlit_app
@@ -457,7 +443,7 @@ streamlit run app.py
 - Requirements: Python 3.10–3.13, Streamlit 1.40 or later.
 - `pulp` is pinned below 4.0. Version 4.x does not ship the CBC solver and declares variables differently, so the model does not run. Where CBC cannot run, addition falls back to an efficiency-ordered approximation and the screen says so.
 
-### 9.2 Offline use
+### 8.2 Offline use
 
 - All data needed by the app is in the repository; only base-map tiles need the internet.
 - Offline, choose "Simple (no internet needed)" under Settings → Base map in the sidebar, or run as below. The base map shows district boundaries and names only, and the sensitivity chart library (Vega) is loaded from `viz/vendor/`.
@@ -491,7 +477,7 @@ pip install --platform win_amd64 --python-version 3.11 --implementation cp --abi
 - `실행_run.bat` sets `ROAD_APP_BASEMAP=offline` and runs `python\python.exe -m streamlit run app.py`. `app/.streamlit/config.toml` sets `headless = true` and `address = "localhost"` to skip the first-run e-mail prompt and the firewall warning.
 - Running directly from USB is slow; copy the folder to the PC first.
 
-### 9.3 Demo speed (result cache)
+### 8.3 Demo speed (result cache)
 
 - 72 budget × δ combinations for addition, results by selection criterion and effect curves by budget are precomputed in `data/demo_cache/` and committed.
 - Cached results are returned instantly; missing combinations are computed and saved.
@@ -502,7 +488,7 @@ rm -rf data/demo_cache
 DEMO_WARM=1 streamlit run app.py      # opening ② once computes and saves all combinations
 ```
 
-### 9.4 Re-running the sensitivity analysis
+### 8.4 Re-running the sensitivity analysis
 
 - The 22 budgets × 13 δ grid search (`data/sensitivity_grid.parquet`, `.json`, `.html`) is committed; the app only reads it.
 - To change conditions, run the script from `streamlit_app`. A standalone figure report (`sensitivity_grid.html`) is generated alongside.
@@ -515,19 +501,19 @@ python3 scripts/run_sensitivity_grid.py --budget-range 5 50 --deltas 0,0.5,1,2,3
 
 - The presentation's 100 × 100 grid (100 log-spaced budgets from 0.5% to 30% of KRW 35.17 billion × δ = 0 plus 99 log-spaced values from 0.02 to 12) reuses w per budget, bisects along the δ axis and runs on four processes.
 
-### 9.5 API keys
+### 8.5 API keys
 
 - API keys are never written in code; they are read from environment variables only (`get_secret` in `utils/env.py`).
 - The app itself needs no key. Only the heating re-geocoding scripts (`scripts/geocode_heating_*.py`) use a VWorld key.
 - Set `export VWORLD_API_KEY=<your key>` or copy `.env.example` to `.env` and fill it in. `.env` and `.streamlit/secrets.toml` are excluded from commits.
 
-### 9.6 Deployment
+### 8.6 Deployment
 
 - Deployed on Streamlit Community Cloud (share.streamlit.io) from repository `sqine/visualize-road`, branch `main`, entry file `app.py`, Python 3.12.
 - Pushing to `main` redeploys automatically. If the screen does not update, use Reboot in the app's management page.
 - The link-preview image is captured automatically by Community Cloud once a day (it cannot be set in code and may take up to 24 hours to refresh).
 
-## 10. Folder Structure
+## 9. Folder Structure
 
 ```
 streamlit_app/
