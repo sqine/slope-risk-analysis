@@ -509,7 +509,7 @@ python3 scripts/run_sensitivity_grid.py --budget-range 5 50 --deltas 0,0.5,1,2,3
 
 ### 8.6 Deployment
 
-- Deployed on Streamlit Community Cloud (share.streamlit.io) from repository `sqine/visualize-road`, branch `main`, entry file `app.py`, Python 3.12.
+- Deployed on Streamlit Community Cloud (share.streamlit.io) from repository `sqine/slope-risk-analysis`, branch `main`, entry file `app.py`, Python 3.12.
 - Pushing to `main` redeploys automatically. If the screen does not update, use Reboot in the app's management page.
 - The link-preview image is captured automatically by Community Cloud once a day (it cannot be set in code and may take up to 24 hours to refresh).
 

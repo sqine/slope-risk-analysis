@@ -511,7 +511,7 @@ python3 scripts/run_sensitivity_grid.py --budget-range 5 50 --deltas 0,0.5,1,2,3
 
 ### 8.6 배포
 
-- Streamlit Community Cloud(share.streamlit.io)에서 저장소 `sqine/visualize-road`, 브랜치 `main`, 진입 파일 `app.py`, Python 3.12로 배포함.
+- Streamlit Community Cloud(share.streamlit.io)에서 저장소 `sqine/slope-risk-analysis`, 브랜치 `main`, 진입 파일 `app.py`, Python 3.12로 배포함.
 - `main` push 시 자동 재배포됨. 화면이 갱신되지 않으면 앱 관리 화면에서 Reboot을 실행함.
 - 링크 공유 시 미리보기 이미지는 Community Cloud가 하루 1회 앱 화면을 자동 캡처하여 생성함(코드로 지정 불가, 갱신에 최대 24시간 소요).
 
